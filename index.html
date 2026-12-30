@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<!-- 암기왕 웹 (MemoKing Web)
+     원작: 암기왕 MemoKing (C) 2003-2005 윤평오, 수정 유성환 / GNU GPL v2
+     Pocket PC용 원작의 파일 형식과 학습·암기·퀴즈 규칙을 웹으로 다시 구현함 (2026-12).
+     이 프로그램도 GNU GPL v2 로 배포합니다. LICENSE 참고. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>암기왕</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="암기왕">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1f3a7a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#1f3a7a;--blue:#2c56b8;--pale:#dfe7f8;--line:#c6cfdf;--ink:#16203a;--mute:#566079;--desk:#eef1f7;--good:#1d7a3c;--bad:#b3261e;color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:var(--h,100%);overflow:hidden;background:#cdd5e4;overscroll-behavior:none}
+body,button,input,textarea,select{font-family:"Helvetica Neue","Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink)}
+button{border:0;background:none;padding:0;font-size:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #f0a020;outline-offset:2px}
+[hidden]{display:none!important}
+#app{height:var(--h,100%);max-width:720px;margin:0 auto;display:flex;flex-direction:column;background:var(--desk);font-size:18px;line-height:1.45}
+header{flex:none;display:grid;grid-template-columns:minmax(64px,auto) 1fr minmax(64px,auto);align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;background:var(--navy);color:#fff}
+header h1{margin:0;font-size:20px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{color:#fff;min-height:44px;padding:0 10px;font-weight:600;border-radius:8px}
+header>:last-child{justify-self:end}header>:first-child{justify-self:start}
+.strip{flex:none;display:flex;gap:12px;align-items:center;padding:7px 14px;background:#8f9cec;color:#0d1440;font-size:16px;font-variant-numeric:tabular-nums}
+.strip .g{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px}
+footer{flex:none;display:grid;gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+.r{display:flex;gap:9px}.r>*{flex:1}.r>.s{flex:0 0 56px}
+.b{min-height:52px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;padding:6px 12px}
+.b:active{filter:brightness(.92)}.b:disabled{opacity:.4;cursor:default}
+.b.p{background:var(--blue);border-color:var(--blue);color:#fff}.b.ok{background:var(--good);border-color:var(--good);color:#fff}.b.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.b.on{background:var(--pale);border-color:var(--blue)}
+.list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 16px}
+.it{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 14px;text-align:left;border-bottom:1px solid var(--line);background:#fff}
+.list>:last-child{border-bottom:0}
+button.it:active{background:var(--pale)}
+.it .g{flex:1;min-width:0;overflow-wrap:anywhere}.it small{display:block;color:var(--mute);font-size:15px}.it.red{color:var(--bad)}
+.bar{height:8px;border-radius:4px;background:#d7deec;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--good)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 16px}
+.modes button{min-height:104px;border-radius:12px;background:var(--blue);color:#fff;font-size:21px;font-weight:700;padding:10px 6px}
+.modes small{display:block;font-size:14px;font-weight:400;margin-top:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 16px 20px;min-height:100%;display:flex;flex-direction:column;gap:12px}
+.ln{display:flex;align-items:flex-start;gap:8px;border-bottom:1px dashed #d8dfec;padding-bottom:12px}.ln:last-child{border-bottom:0;padding-bottom:0}
+.ln .t{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all;line-height:1.35;-webkit-user-select:text;user-select:text}
+.ln small{display:block;color:var(--mute);font-size:14px;font-weight:400;font-style:normal;text-align:left}
+.spk{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pale);display:grid;place-items:center}.spk svg{width:22px;height:22px}
+.tag{align-self:flex-start;font-size:15px;font-weight:700;color:var(--blue)}.tag.m{color:var(--good)}
+.ch{display:flex;gap:12px;align-items:center;width:100%;min-height:56px;text-align:left;border:1px solid var(--line);border-radius:10px;background:#fff;padding:8px 14px;overflow-wrap:anywhere}
+.ch b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pale);display:grid;place-items:center;font-size:16px}
+.ch.good{border:2px solid var(--good);background:#e3f4e7}.ch.bad{border:2px solid var(--bad);background:#fbe6e4}
+.f{display:block;margin:0 0 14px}.f>span{display:block;font-weight:600;margin-bottom:5px}
+input[type=text],input[type=number],input[type=search],textarea,select{width:100%;min-height:50px;border:1px solid #9aa7bf;border-radius:9px;padding:8px 12px;font-size:19px;background:#fff}
+textarea{min-height:74px;line-height:1.4;resize:vertical}
+.ckl{display:flex;align-items:center;gap:12px;min-height:50px}.ckl input{width:24px;height:24px;flex:none;accent-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+h2{font-size:19px;margin:4px 2px 8px}
+p{margin:0 0 12px}.note{color:var(--mute);font-size:16px}
+.score{font-size:46px;font-weight:700;text-align:center;line-height:1.2}
+canvas{display:block;width:100%;height:170px;background:#fffef4;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:84vh;overflow:auto;font-size:18px;line-height:1.5}
+dialog::backdrop{background:rgba(10,18,45,.5)}dialog h2{margin:0 0 8px}dialog p{white-space:pre-line;overflow-wrap:anywhere}dialog .b{width:100%;margin-top:9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));width:max-content;max-width:min(560px,calc(100vw - 28px));background:#16203a;color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-size:17px;z-index:9}
+#toast button{color:#a9c4ff;font-weight:700;min-height:36px}
+@media (max-height:560px){footer{gap:6px;padding-top:6px}.b{min-height:44px}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const VERSION = '1.0', NI = 6;
+const $app = document.getElementById('app'), $toast = document.getElementById('toast');
+/* 아이폰 홈 화면 앱은 화면 높이를 짧게 알려 아래에 빈 띠가 생기므로 실제 높이로 맞춘다 */
+function fullHeight() {
+  const gap = screen.height - innerHeight, up = innerHeight > innerWidth;
+  document.documentElement.style.setProperty('--h', navigator.standalone && up && gap > 0 && gap < 120 ? screen.height + 'px' : '100%');
+}
+fullHeight(); addEventListener('resize', fullHeight);
+document.addEventListener('focusout', () => setTimeout(() => { if (!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) scrollTo(0, 0); }, 80));
+
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'class') e.className = v;
+    else if (k === 'style') Object.assign(e.style, v);
+    else if (k === 'value' || k === 'checked') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(9)) if (c != null && c !== false) e.append(c);
+  return e;
+}
+const btn = (label, fn, cls = '', p = {}) => h('button', { type:'button', class:'b ' + cls, onclick:fn, ...p }, label);
+const shuffle = a => { a = a.slice(); for (let i = a.length; i > 1;) { const j = Math.random() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+/* ───────── 암기왕 파일(.mmk) ─────────
+   헤더 'JK', 버전(1~5), 카드 수 / v3+: 북마크, 현재 위치, 예약 2개
+   카드: 암기 상태, {글자 수, UTF-16LE 글자} × 6 / 템플릿 6개(100바이트, v3+ 글꼴 72바이트) / 퀴즈 설정 */
+const newItem = i => ({ n:'항목 ' + (i + 1), q:1, a:1, ct:0, b:0, i:0, s:12, al:0, um:0, c:0, f:'Tahoma', cs:0 });
+const newQuiz = () => ({ n:10, q:0, a:1, ex:4, inner:0, sync:0, range:'all', from:1, to:0, limit:0 });
+const newDeck = name => ({ id:uid(), name, cards:[], items:Array.from({ length:NI }, (_, i) => newItem(i)), quiz:newQuiz(), cur:0, bm:-1, ts:Date.now() });
+const newCard = (w = [], m = 0) => ({ w:Array.from({ length:NI }, (_, i) => String(w[i] ?? '')), m });
+function parseMmk(buf, name) {
+  const v = new DataView(buf); let o = 0;
+  const u32 = () => { const x = v.getUint32(o, true); o += 4; return x; }, i32 = () => u32() | 0;
+  const str = n => { if (o + n * 2 > buf.byteLength) throw Error('파일이 중간에 끊겨 있습니다.'); const s = new TextDecoder('utf-16le', { ignoreBOM:true }).decode(new Uint8Array(buf, o, n * 2)); o += n * 2; return s; };
+  const fixed = n => str(n).split('\0')[0];
+  if (buf.byteLength < 8 || v.getUint16(0, true) !== 0x4B4A) throw Error('암기왕 파일이 아닙니다.');
+  const ver = v.getUint16(2, true); o = 4;
+  if (ver < 1 || ver > 5) throw Error('지원하지 않는 버전(' + ver + ')입니다.');
+  const n = u32(), d = newDeck(name);
+  if (n * 28 > buf.byteLength) throw Error('카드 수가 올바르지 않습니다.');
+  if (ver >= 3) { d.bm = i32(); d.cur = i32(); o += 8; }
+  for (let i = 0; i < n; i++) { const m = u32() ? 1 : 0, w = []; for (let k = 0; k < NI; k++) w.push(str(u32())); d.cards.push({ w, m }); }
+  for (let i = 0; i < NI; i++) {
+    const it = d.items[i]; it.n = fixed(32);
+    for (const k of ['q', 'a', 'ct', 'b', 'i', 's', 'al', 'um', 'c']) it[k] = u32();
+    if (ver >= 3) { it.f = fixed(32); it.cs = u32(); o += 4; }
+    const m = /^item\s*(\d)$/i.exec(it.n); if (m || !it.n) it.n = '항목 ' + (i + 1);
+  }
+  const Q = d.quiz; Q.n = u32(); Q.q = u32(); Q.a = u32();
+  if (ver >= 4) {
+    o += 4; Q.ex = u32(); Q.inner = u32() ? 1 : 0; if (ver >= 5) Q.sync = u32() ? 1 : 0;
+    if (u32()) Q.range = 'mem'; if (ver >= 5 && u32()) Q.range = 'not'; if (u32()) Q.range = 'sel';
+    Q.from = u32() + 1; Q.to = u32() + 1;
+  }
+  return fixDeck(d);
+}
+function fixDeck(d) {
+  const n = d.cards.length, Q = d.quiz, used = usedItems(d);
+  d.cur = clamp(d.cur | 0, 0, Math.max(0, n - 1)); if (!(d.bm >= 0 && d.bm < n)) d.bm = -1;
+  Q.n = clamp(Q.n || 10, 1, 999); Q.ex = clamp(Q.ex || 4, 2, 6);
+  if (!used.includes(Q.q)) Q.q = used[0] ?? 0;
+  if (!used.includes(Q.a) || Q.a === Q.q) Q.a = used.find(k => k !== Q.q) ?? 1;
+  const real = s => /[\p{L}\p{N}]/u.test(s), both = (a, b) => { const A = new Set(), B = new Set(); for (const c of d.cards) if (real(c.w[a]) && real(c.w[b])) { A.add(c.w[a]); B.add(c.w[b]); } return Math.min(A.size, B.size); };
+  if (used.length > 2 && both(Q.q, Q.a) < Math.min(Q.ex, n)) {           // 고른 항목이 비었거나 내용이 다 같으면 가장 다양한 짝으로
+    let best = -1; for (const a of used) for (const b of used) if (a !== b) { const t = both(a, b); if (t > best) { best = t; Q.q = a; Q.a = b; } }
+  }
+  if (!(Q.to >= 1 && Q.to <= n)) Q.to = n; if (!(Q.from >= 1 && Q.from <= Q.to)) Q.from = 1;
+  return d;
+}
+function writeMmk(d) {
+  const cut = d.cards.map(c => c.w.map(s => s.slice(0, 1023)));
+  const buf = new ArrayBuffer(24 + cut.reduce((t, w) => t + 28 + w.reduce((a, s) => a + s.length * 2, 0), 0) + NI * 172 + 48), v = new DataView(buf); let o = 0;
+  const u32 = x => { v.setUint32(o, x >>> 0, true); o += 4; }, str = s => { for (let i = 0; i < s.length; i++, o += 2) v.setUint16(o, s.charCodeAt(i), true); };
+  const fixed = (s, n) => { const e = o + n * 2; str(s.slice(0, n - 1)); o = e; };
+  v.setUint16(0, 0x4B4A, true); v.setUint16(2, 5, true); o = 4; u32(cut.length); u32(d.bm); u32(d.cur); u32(0); u32(0);
+  cut.forEach((w, i) => { u32(d.cards[i].m); for (const s of w) { u32(s.length); str(s); } });
+  for (const it of d.items) { fixed(it.n, 32); for (const k of ['q', 'a', 'ct', 'b', 'i', 's', 'al', 'um', 'c']) u32(it[k]); fixed(it.f, 32); u32(it.cs); u32(0); }
+  const Q = d.quiz; [Q.n, Q.q, Q.a, 10, Q.ex, Q.inner, Q.sync, +(Q.range === 'mem'), +(Q.range === 'not'), +(Q.range === 'sel'), Q.from - 1, Math.max(0, Q.to - 1)].forEach(u32);
+  return buf;
+}
+
+/* ───────── 글자 파일(txt, csv) ───────── */
+function decode(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  try { return new TextDecoder('utf-8', { fatal:true }).decode(b); } catch (e) { return new TextDecoder('euc-kr').decode(b); }
+}
+function csvRows(t, sep) {
+  const rows = []; let row = [], s = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { s += '"'; i++; } else q = false; } else s += c; }
+    else if (c === '"' && !s.trim()) { q = true; s = ''; }
+    else if (c === sep) { row.push(s); s = ''; }
+    else if (c === '\n') { row.push(s); rows.push(row); row = []; s = ''; }
+    else s += c;
+  }
+  if (s || row.length) { row.push(s); rows.push(row); }
+  return rows;
+}
+function parseText(t, name) {
+  t = t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const lines = t.split('\n').map(s => s.trim()).filter(s => s && s[0] !== '#');
+  const share = s => lines.filter(l => l.includes(s)).length / (lines.length || 1);
+  const isCsv = /\.csv$/i.test(name);
+  const sep = isCsv ? (share('\t') > .5 ? '\t' : share(',') >= share(';') ? ',' : ';') : share('//') > .3 ? '//' : share('\t') > .3 ? '\t' : ['|', ';', ' : ', ' - ', ','].find(s => share(s) > .6);
+  const rows = sep === '//' || !sep || sep.length > 1 ? lines.map(l => sep ? l.split(sep) : [l]) : csvRows(lines.length && (isCsv || sep === '\t') ? t : lines.join('\n'), sep);
+  const d = newDeck(name.replace(/\.(txt|csv|tsv)$/i, ''));
+  d.cards = rows.map(r => r.map(s => s.trim())).filter(r => r.some(Boolean)).map(r => newCard(r.length > NI ? [...r.slice(0, NI - 1), r.slice(NI - 1).join(' / ')] : r));
+  if (!d.cards.length) throw Error('읽을 내용이 없습니다.');
+  return fixDeck(d);
+}
+const toText = d => d.cards.map(c => c.w.map(s => s.replace(/\s*\n\s*/g, ' ')).join(' // ').replace(/( \/\/ )+$/, '').replace(/( \/\/ *)+$/, '')).join('\r\n') + '\r\n';
+
+/* ───────── 저장(IndexedDB) ───────── */
+let decks = [], idb = null;
+function openDb() {
+  return new Promise(ok => {
+    let q; try { q = indexedDB.open('memoking', 1); } catch (e) { return ok(null); }
+    q.onupgradeneeded = () => { q.result.createObjectStore('decks', { keyPath:'id' }); q.result.createObjectStore('prog', { keyPath:'id' }); };
+    q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null);
+  });
+}
+function tx(stores, mode, fn) {
+  if (!idb) return Promise.resolve();
+  return new Promise((ok, no) => { const t = idb.transaction(stores, mode); const r = fn(t); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); });
+}
+const saveFail = e => { console.error(e); toast('저장하지 못했습니다. 기기의 남은 공간을 확인해 주세요.'); };
+const progOf = d => ({ id:d.id, mem:Uint8Array.from(d.cards, c => c.m), cur:d.cur, bm:d.bm });
+const saveProg = d => tx(['prog'], 'readwrite', t => t.objectStore('prog').put(progOf(d))).catch(saveFail);
+const saveDeck = d => tx(['decks', 'prog'], 'readwrite', t => {
+  t.objectStore('decks').put({ id:d.id, name:d.name, ts:d.ts, items:d.items, quiz:d.quiz, words:d.cards.map(c => c.w) }); t.objectStore('prog').put(progOf(d));
+}).catch(saveFail);
+const dropDeck = d => tx(['decks', 'prog'], 'readwrite', t => { t.objectStore('decks').delete(d.id); t.objectStore('prog').delete(d.id); }).catch(saveFail);
+async function loadAll() {
+  const [A, B] = await Promise.all(['decks', 'prog'].map(s => tx([s], 'readonly', t => t.objectStore(s).getAll())));
+  const P = new Map((B || []).map(p => [p.id, p]));
+  decks = (A || []).map(r => { const p = P.get(r.id) || { mem:[], cur:0, bm:-1 }; return fixDeck({ id:r.id, name:r.name, ts:r.ts, items:r.items, quiz:{ ...newQuiz(), ...r.quiz }, cur:p.cur, bm:p.bm, cards:r.words.map((w, i) => ({ w, m:p.mem[i] || 0 })) }); });
+}
+const OPT = Object.assign({ seq:false, limit:0, scale:1, pad:false, auto:5, repeat:true, first:false, say:false, labels:true }, (() => { try { return JSON.parse(localStorage.getItem('memoking.opt')) || {}; } catch (e) { return {}; } })());
+const saveOpt = () => { try { localStorage.setItem('memoking.opt', JSON.stringify(OPT)); } catch (e) {} };
+
+/* ───────── 알림과 대화 상자 ───────── */
+let tt;
+function toast(msg, act, fn) {
+  clearTimeout(tt); $toast.replaceChildren(h('span', null, msg), act ? h('button', { type:'button', onclick() { $toast.hidden = true; fn(); } }, act) : '');
+  $toast.hidden = false; tt = setTimeout(() => $toast.hidden = true, act ? 7000 : 3200);
+}
+function dlg(title, body, buttons) {
+  return new Promise(ok => {
+    const d = h('dialog', { 'aria-label':title, oncancel(e) { e.preventDefault(); end(null); } }, h('h2', null, title), typeof body === 'string' ? h('p', null, body) : body,
+      buttons.map(([t, v, c]) => btn(t, () => end(v), c)));
+    const end = v => { d.close(); d.remove(); ok(v); };
+    document.body.append(d); d.showModal();
+  });
+}
+async function askText(title, value = '', label = title) {
+  const i = h('input', { type:'text', value, 'aria-label':label, maxlength:80 });
+  return await dlg(title, i, [['확인', 1, 'p'], ['취소', 0]]) ? i.value.trim() : null;
+}
+
+/* ───────── 소리 내어 읽기 ───────── */
+const hasKana = d => d.kana ??= d.cards.slice(0, 200).some(c => /[\u3040-\u30ff]/.test(c.w.join('')));
+function langOf(s, d) {
+  if (/[\u3040-\u30ff]/.test(s)) return 'ja-JP'; if (/[\u0400-\u04ff]/.test(s)) return 'ru-RU'; if (/[가-힣]/.test(s)) return 'ko-KR';
+  if (/[\u4e00-\u9fff]/.test(s)) return hasKana(d) ? 'ja-JP' : 'zh-CN'; return 'en-US';
+}
+function say(s, d, more) {
+  if (!('speechSynthesis' in window)) return toast('이 브라우저는 음성 읽기를 지원하지 않습니다.');
+  if (!more) speechSynthesis.cancel();
+  const lang = langOf(s, d), u = new SpeechSynthesisUtterance(s.replace(/\u0301/g, '').replace(/[[\]]/g, '')); u.lang = lang; u.rate = .9;
+  const v = speechSynthesis.getVoices().find(x => x.lang.replace('_', '-').startsWith(lang.slice(0, 2))); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+const spkIcon = () => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f3a7a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#1f3a7a"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'; return t.content; };
+
+/* ───────── 카드 표시 규칙 ───────── */
+const usedItems = d => { const u = []; for (let k = 0; k < NI; k++) if (d.cards.some(c => c.w[k])) u.push(k); return u; };
+/* 모든 항목이 문제에 나오면 답이 그대로 보이므로, 그때는 첫 항목만 문제로 쓴다 */
+function showIn(d, side) {
+  const used = usedItems(d); if (side === 'all') return used;
+  const q = used.filter(k => d.items[k].q), a = used.filter(k => d.items[k].a);
+  if (side === 'a') return a.length ? a : used;
+  return q.length && (used.length < 2 || q.length < used.length) ? q : used.slice(0, 1);
+}
+const ALIGN = ['left', 'center', 'right'];
+function lines(d, c, keys) {
+  const ks = keys.filter(k => c.w[k]);
+  return ks.map(k => { const it = d.items[k], hex = '#' + [it.c & 255, it.c >> 8 & 255, it.c >> 16 & 255].map(x => x.toString(16).padStart(2, '0')).join('');
+    const pale = ((it.c & 255) * .3 + (it.c >> 8 & 255) * .59 + (it.c >> 16 & 255) * .11) > 170;
+    return h('div', { class:'ln' }, h('div', { class:'t', lang:langOf(c.w[k], d), style:{ fontSize:Math.round(clamp(it.s * 1.9, 19, 72) * OPT.scale) + 'px', fontWeight:it.b ? '700' : '400', fontStyle:it.i ? 'italic' : 'normal', textAlign:ALIGN[it.al & 3] || 'left', color:it.c && !pale ? hex : '' } },
+      OPT.labels && !/^항목 \d$/.test(it.n) ? h('small', null, it.n) : null, c.w[k].replace(/\\n/g, '\n')),
+      h('button', { type:'button', class:'spk', 'aria-label':it.n + ' 소리 듣기', onclick() { say(c.w[k], d); } }, spkIcon())); });
+}
+
+/* ───────── 화면 전환 ───────── */
+let V = { at:'home' }, D = null, clock = 0;
+function go(at, more) { stopClock(); if ('speechSynthesis' in window) speechSynthesis.cancel(); V = { at, ...more }; draw(); }
+function stopClock() { clearInterval(clock); clock = 0; }
+function topBar(title, back, right) {
+  return h('header', null, back ? h('button', { type:'button', onclick:back, 'aria-label':'뒤로' }, '‹ 뒤로') : h('span'), h('h1', null, title), right || h('span'));
+}
+const memCount = d => d.cards.reduce((n, c) => n + c.m, 0);
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+function strip(a, b, c) { return h('div', { class:'strip' }, h('span', { class:'g' }, a), h('span', null, b), c != null ? h('span', { id:'clock' }, c) : ''); }
+function draw() { const top0 = $app.querySelector('main')?.scrollTop, same = $app.dataset.at === V.at && V.keep; $app.dataset.at = V.at; $app.replaceChildren(...[SCREEN[V.at]()].flat().filter(Boolean)); if (same) $app.querySelector('main').scrollTop = top0; V.keep = false; }
+
+/* ───────── 파일 넣기·빼기 ───────── */
+function pick() {
+  const i = h('input', { type:'file', multiple:true, hidden:true, onchange() { take([...i.files]); i.remove(); } }); document.body.append(i); i.click();
+}
+const sig = d => JSON.stringify(d.cards.map(c => c.w)), memSig = d => d.cards.map(c => c.m).join('');
+async function take(files) {
+  let ok = 0, dup = 0; const bad = [], redo = [], have = new Map(decks.map(d => [sig(d), d]));
+  for (const f of files) {
+    try {
+      const buf = await f.arrayBuffer(), base = f.name.normalize('NFC').replace(/\.[^.]+$/, ''), head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength)); let got;
+      if (head[0] === 0x4A && head[1] === 0x4B) got = [parseMmk(buf, base)];
+      else { const t = decode(buf); let j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (j && j.app === 'memoking') got = j.decks.map(x => fixDeck({ ...newDeck(String(x.name)), items:x.items.map((it, i) => ({ ...newItem(i), ...it })), quiz:{ ...newQuiz(), ...x.quiz }, cur:x.cur, bm:x.bm, cards:x.cards.map(c => newCard(c.slice(1), c[0] ? 1 : 0)) }));
+        else if (/[\0]/.test(t.slice(0, 4000))) throw Error('읽을 수 없는 형식입니다.'); else got = [parseText(t, f.name.normalize('NFC'))]; }
+      for (const d of got) { const k = sig(d), old = have.get(k); if (old) { if (memSig(old) !== memSig(d) && memCount(d)) redo.push([old, d]); else dup++; continue; } have.set(k, d); decks.push(d); await saveDeck(d); ok++; }
+    } catch (e) { bad.push(f.name + ': ' + e.message); }
+  }
+  if (ok && navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  draw();
+  if (redo.length && await dlg('암기 상태를 바꿀까요?', `내용이 같은 단어장이 이미 있지만 암기 상태가 다릅니다.\n\n${redo.slice(0, 8).map(([o, d]) => `${o.name}: 지금 ${memCount(o)}장, 파일 ${memCount(d)}장 외움`).join('\n')}${redo.length > 8 ? `\n그 밖에 ${redo.length - 8}개` : ''}`, [['파일의 암기 상태로 바꾸기', 1, 'p'], ['지금 상태 유지', 0]])) {
+    for (const [o, d] of redo) { o.cards.forEach((c, i) => c.m = d.cards[i].m); o.cur = d.cur; o.bm = d.bm; await saveDeck(o); }
+    draw(); toast(`단어장 ${redo.length}개의 암기 상태를 바꿨습니다.`); if (!ok && !bad.length) return;
+  }
+  if (bad.length) dlg('넣지 못한 파일이 있습니다', (ok ? ok + '개는 넣었습니다.\n\n' : '') + bad.slice(0, 12).join('\n'), [['확인', 1, 'p']]);
+  else toast(ok ? `단어장 ${ok}개를 넣었습니다.` + (dup ? ` 이미 있는 ${dup}개는 건너뛰었습니다.` : '') : dup ? '이미 들어 있는 단어장입니다.' : '넣은 파일이 없습니다.');
+}
+async function give(data, name, type) {
+  const f = new File([data], name, { type }), touch = navigator.maxTouchPoints > 1;
+  if (touch && navigator.canShare?.({ files:[f] })) { try { await navigator.share({ files:[f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const u = URL.createObjectURL(f); const a = h('a', { href:u, download:name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000);
+}
+const safe = s => s.replace(/[\\/:*?"<>|]/g, '_');
+const backup = () => give(JSON.stringify({ app:'memoking', v:1, decks:decks.map(d => ({ name:d.name, items:d.items, quiz:d.quiz, cur:d.cur, bm:d.bm, cards:d.cards.map(c => [c.m, ...c.w]) })) }), '암기왕백업_' + new Date().toLocaleDateString('sv') + '.json', 'application/json');
+function sample() {
+  const d = newDeck('러시아어 첫걸음 (예시)'); ['단어', '뜻', '예문', '예문 뜻'].forEach((n, i) => d.items[i].n = n);
+  d.items[0].s = 20; d.items[1].q = d.items[2].q = d.items[3].q = 0;
+  d.cards = [['кни́га', '책', 'Это моя кни́га.', '이것은 내 책입니다.'], ['дом', '집', 'Я иду́ домо́й.', '나는 집에 갑니다.'], ['вода́', '물', 'Мо́жно воды́?', '물 좀 주시겠어요?'], ['друг', '친구', 'Он мой друг.', '그는 내 친구입니다.'], ['го́род', '도시', 'Москва́ — большо́й го́род.', '모스크바는 큰 도시입니다.'], ['язы́к', '언어', 'Я учу́ ру́сский язы́к.', '나는 러시아어를 배웁니다.'], ['хлеб', '빵', 'Где хлеб?', '빵은 어디 있나요?'], ['вре́мя', '시간', 'У меня́ нет вре́мени.', '나는 시간이 없습니다.'], ['рабо́та', '일', 'Рабо́та интере́сная.', '일이 재미있습니다.'], ['семья́', '가족', 'У меня́ больша́я семья́.', '우리 가족은 대가족입니다.']].map(w => newCard(w));
+  decks.push(fixDeck(d)); saveDeck(d); draw();
+}
+
+/* ───────── 연습장 ───────── */
+function pad() {
+  const c = h('canvas', { 'aria-label':'손으로 써 보는 연습장' }); let p = null;
+  requestAnimationFrame(() => { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; c.width = r.width * k; c.height = r.height * k; const g = c.getContext('2d'); g.scale(k, k); g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#1f3a7a'; });
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); p = at(e); const g = c.getContext('2d'); g.beginPath(); g.moveTo(...p); g.lineTo(p[0] + .1, p[1]); g.stroke(); });
+  c.addEventListener('pointermove', e => { if (!p) return; const n = at(e), g = c.getContext('2d'); g.beginPath(); g.moveTo(...p); g.lineTo(...n); g.stroke(); p = n; });
+  for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => p = null);
+  c.wipe = () => c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  return c;
+}
+const padRow = () => { if (!OPT.pad) return null; const c = pad(); return [c, btn('연습장 지우기', () => c.wipe())]; };
+
+/* ───────── 각 화면 ───────── */
+const SCREEN = {
+  home() {
+    return [topBar('암기왕', null, h('button', { type:'button', onclick:() => go('about') }, '설정')),
+      h('main', null,
+        decks.length ? h('div', { class:'list' }, decks.slice().sort((a, b) => b.ts - a.ts).map(d => { const m = memCount(d);
+          return h('button', { type:'button', class:'it', onclick() { D = d; d.ts = Date.now(); saveDeck(d); go('deck'); } }, h('span', { class:'g' }, d.name, h('small', null, `${d.cards.length.toLocaleString()}장, 외운 카드 ${m.toLocaleString()}장 (${pct(m, d.cards.length)}%)`), h('div', { class:'bar' }, h('i', { style:{ width:pct(m, d.cards.length) + '%' } })))); }))
+        : h('div', { class:'card', style:{ minHeight:'0' } }, h('h2', null, '단어장을 넣어 주세요'), h('p', null, '포켓PC 암기왕에서 쓰던 .mmk 파일을 그대로 넣을 수 있습니다. 여러 개를 한꺼번에 골라도 됩니다. .txt와 .csv 파일도 됩니다.'), btn('예시 단어장으로 둘러보기', sample))),
+      h('footer', null, h('div', { class:'r' }, btn('단어장 파일 넣기', pick, 'p'), btn('새로 만들기', async () => { const n = await askText('새 단어장 이름'); if (!n) return; D = newDeck(n); decks.push(D); await saveDeck(D); go('edit', { card:null, back:'cards' }); })))];
+  },
+  about() {
+    const ck = (k, t) => h('label', { class:'it' }, h('span', { class:'g' }, t), h('input', { type:'checkbox', checked:OPT[k], style:{ width:'24px', height:'24px' }, onchange(e) { OPT[k] = e.target.checked; saveOpt(); } }));
+    return [topBar('설정', () => go('home')), h('main', null,
+      h('div', { class:'list' }, h('label', { class:'it' }, h('span', { class:'g' }, '글자 크기'), h('select', { style:{ width:'auto' }, onchange(e) { OPT.scale = +e.target.value; saveOpt(); } }, [[.85, '작게'], [1, '보통'], [1.25, '크게'], [1.5, '아주 크게']].map(([v, t]) => h('option', { value:v, selected:v === OPT.scale }, t)))), ck('labels', '항목 이름 표시'), ck('pad', '손글씨 연습장 표시'), ck('seq', '암기 모드에서 순서대로 출력'),
+        h('label', { class:'it' }, h('span', { class:'g' }, '암기 모드 시간제한'), h('select', { style:{ width:'auto' }, onchange(e) { OPT.limit = +e.target.value; saveOpt(); } }, [0, 5, 10, 20, 30, 60].map(v => h('option', { value:v, selected:v === OPT.limit }, v ? v + '초' : '없음'))))),
+      h('div', { class:'list' }, h('button', { type:'button', class:'it', onclick() { decks.length ? backup() : toast('백업할 단어장이 없습니다.'); } }, h('span', { class:'g' }, '전체 백업 파일 만들기', h('small', null, '다른 기기에서 “단어장 파일 넣기”로 불러옵니다. 암기 상태도 함께 옮겨집니다.')))),
+      h('p', { class:'note' }, '단어장은 이 기기에만 저장되고 인터넷으로 전송되지 않습니다. 홈 화면에서 앱을 삭제하면 단어장도 지워지니 가끔 백업해 주세요.'),
+      h('p', { class:'note' }, `암기왕 웹 ${VERSION}. 원작 암기왕(MemoKing) © 2003–2005 윤평오, 수정 유성환. 원작과 같은 GNU GPL 2판을 따르며, 보증은 없습니다. `, h('a', { href:'LICENSE', target:'_blank' }, '라이선스 보기')))];
+  },
+  deck() {
+    const d = D, n = d.cards.length, m = memCount(d), need = f => () => n ? f() : toast('먼저 카드를 추가해 주세요.');
+    const row = (t, fn, sub, cls = '') => h('button', { type:'button', class:'it ' + cls, onclick:fn }, h('span', { class:'g' }, t, sub ? h('small', null, sub) : ''));
+    return [topBar(d.name, () => go('home')), h('main', null,
+      h('p', null, `카드 ${n.toLocaleString()}장 가운데 ${m.toLocaleString()}장을 외웠습니다.`, h('div', { class:'bar' }, h('i', { style:{ width:pct(m, n) + '%' } }))),
+      h('div', { class:'modes' }, h('button', { type:'button', onclick:need(() => go('study')) }, '학습', h('small', null, '넘겨 보기')), h('button', { type:'button', onclick:need(startMemo) }, '암기', h('small', null, '외울 때까지')), h('button', { type:'button', onclick:need(() => go('quizset')) }, '퀴즈', h('small', null, '골라 맞히기'))),
+      h('div', { class:'list' }, row('카드 목록과 검색', () => go('cards', { find:'' })), row('카드 화면 구성', () => go('items'), '문제와 답에 보일 항목, 이름, 글자 크기'),
+        row('암기 상태 초기화', async () => { if (!m) return toast('외운 카드가 없습니다.'); if (await dlg('암기 상태를 초기화할까요?', `외운 것으로 표시된 ${m}장이 모두 안 외운 상태로 돌아갑니다.`, [['초기화', 1, 'no'], ['취소', 0]])) { d.cards.forEach(c => c.m = 0); saveProg(d); draw(); } })),
+      h('div', { class:'list' }, row('이름 바꾸기', async () => { const t = await askText('단어장 이름', d.name); if (t) { d.name = t; saveDeck(d); draw(); } }),
+        row('암기왕 파일(.mmk)로 내보내기', () => give(writeMmk(d), safe(d.name) + '.mmk', 'application/octet-stream'), '포켓PC 암기왕에서도 열립니다'), row('텍스트 파일로 내보내기', () => give('\uFEFF' + toText(d), safe(d.name) + '.txt', 'text/plain')),
+        row('단어장 삭제', async () => { if (await dlg('단어장을 삭제할까요?', `“${d.name}”의 카드 ${n}장과 암기 상태가 이 기기에서 지워집니다. 되돌릴 수 없습니다.`, [['삭제', 1, 'no'], ['취소', 0]])) { decks = decks.filter(x => x !== d); await dropDeck(d); go('home'); toast('삭제했습니다.'); } }, '', 'red')))];
+  },
+  study() {
+    const d = D, n = d.cards.length, c = d.cards[d.cur];
+    const mv = i => { d.cur = (i + n) % n; saveProg(d); draw(); };
+    V.key = { ArrowRight:() => mv(d.cur + 1), ' ':() => mv(d.cur + 1), ArrowLeft:() => mv(d.cur - 1) }; V.swipe = s => mv(d.cur + s);
+    const auto = V.auto;
+    return [topBar('학습', () => go('deck'), h('button', { type:'button', onclick() { stopClock(); V.auto = false; go('edit', { card:c, back:'study' }); } }, '수정')), strip(d.name, `${d.cur + 1}/${n}`, pct(memCount(d), n) + '%'),
+      h('main', null, h('div', { class:'card' }, h('div', { class:'tag' + (c.m ? ' m' : '') }, (c.m ? '외운 카드' : '안 외운 카드') + (d.bm === d.cur ? ', 북마크' : '')), lines(d, c, showIn(d, 'all')))),
+      h('footer', null, padRow(), h('div', { class:'r' }, btn('이전', () => mv(d.cur - 1)), btn('다음', () => mv(d.cur + 1), 'p')),
+        h('div', { class:'r' }, btn(auto ? '자동 멈춤' : '자동 진행', auto ? stopAuto : askAuto, auto ? 'on' : ''), btn('이동', askMove), btn(d.bm === d.cur ? '북마크 해제' : '북마크', () => { d.bm = d.bm === d.cur ? -1 : d.cur; saveProg(d); draw(); }, d.bm === d.cur ? 'on' : '')))];
+  },
+  memo() {
+    const d = D, n = d.cards.length, m = memCount(d), c = V.card;
+    if (!c) return [topBar('암기', () => go('deck')), strip(d.name, `${m}/${n}`, '100%'), h('main', null, h('div', { class:'card', style:{ justifyContent:'center', textAlign:'center' } }, h('h2', null, '모두 외웠습니다!'), h('p', null, `카드 ${n}장을 모두 외운 것으로 표시했습니다.`))), h('footer', null, h('div', { class:'r' }, btn('처음부터 다시', () => { d.cards.forEach(x => x.m = 0); saveProg(d); startMemo(); }), btn('퀴즈로 확인', () => go('quizset'), 'p')))];
+    const ans = V.ans; V.key = ans ? { ArrowRight:() => memoAns(1), Enter:() => memoAns(1), ArrowLeft:() => memoAns(0), '1':() => memoAns(1), '2':() => memoAns(0) } : { ' ':showAns, Enter:showAns, ArrowRight:showAns };
+    return [topBar('암기', () => go('deck'), h('button', { type:'button', onclick:() => go('edit', { card:c, back:'deck' }) }, '수정')), strip(d.name, `외움 ${m}/${n}`, !ans && OPT.limit ? OPT.limit + '초' : pct(m, n) + '%'),
+      h('main', null, h('div', { class:'card' }, h('div', { class:'tag' }, ans ? '답' : '문제'), lines(d, c, ans ? [...new Set([...showIn(d, 'q'), ...showIn(d, 'a')])].sort() : showIn(d, 'q')))),
+      h('footer', null, padRow(), ans ? h('div', { class:'r' }, btn('몰라요', () => memoAns(0), 'no'), btn('알아요', () => memoAns(1), 'ok')) : btn('답 보기', showAns, 'p'))];
+  },
+  quizset() {
+    const d = D, Q = d.quiz, used = usedItems(d), n = d.cards.length;
+    const sel = (k, list, num = true) => h('select', { onchange(e) { Q[k] = num ? +e.target.value : e.target.value; saveDeck(d); V.keep = true; draw(); } }, list.map(([v, t]) => h('option', { value:v, selected:v === Q[k] }, t)));
+    const num = (k, a, b) => h('input', { type:'number', inputmode:'numeric', min:a, max:b, value:Q[k], onchange(e) { Q[k] = clamp(parseInt(e.target.value) || a, a, b); e.target.value = Q[k]; saveDeck(d); } });
+    const ck = (k, t) => h('label', { class:'ckl' }, h('input', { type:'checkbox', checked:!!Q[k], onchange(e) { Q[k] = +e.target.checked; saveDeck(d); } }), t), nm = used.map(k => [k, d.items[k].n]);
+    return [topBar('퀴즈 설정', () => go('deck')), h('main', null, h('div', { class:'card', style:{ minHeight:'0', gap:'0' } },
+      used.length < 2 ? h('p', null, '퀴즈를 내려면 카드에 항목이 두 가지 이상 있어야 합니다.') : [
+      h('div', { class:'two' }, h('label', { class:'f' }, h('span', null, '문제로 낼 항목'), sel('q', nm)), h('label', { class:'f' }, h('span', null, '보기로 낼 항목'), sel('a', nm)), h('label', { class:'f' }, h('span', null, '문제 개수'), num('n', 1, Math.max(1, n))), h('label', { class:'f' }, h('span', null, '보기 개수'), sel('ex', [2, 3, 4, 5, 6].map(v => [v, v + '개']))),
+        h('label', { class:'f' }, h('span', null, '출제 범위'), sel('range', [['all', '전체 카드'], ['not', '안 외운 카드만'], ['mem', '외운 카드만'], ['sel', '번호로 지정']], false)), h('label', { class:'f' }, h('span', null, '시간제한'), sel('limit', [0, 5, 10, 20, 30, 60].map(v => [v, v ? v + '초' : '없음'])))),
+      Q.range === 'sel' ? h('div', { class:'two' }, h('label', { class:'f' }, h('span', null, '시작 번호'), num('from', 1, n)), h('label', { class:'f' }, h('span', null, '끝 번호'), num('to', 1, n))) : null,
+      ck('sync', '퀴즈 결과를 암기 상태에 반영'), ck('inner', '카드 안의 항목을 보기로 사용 (퀴즈 전용 카드)')])),
+      h('footer', null, btn('퀴즈 시작', startQuiz, 'p', { disabled:used.length < 2 }))];
+  },
+  quiz() {
+    const d = D, z = V.list[V.i], done = V.picked != null, hit = V.hits;
+    V.key = done ? { Enter:nextQuiz, ' ':nextQuiz, ArrowRight:nextQuiz } : Object.fromEntries(z.ex.map((_, i) => [String(i + 1), () => pickAns(i)]));
+    return [topBar('퀴즈', async () => { if (V.i || done) { if (!await dlg('퀴즈를 그만둘까요?', '지금까지 푼 결과는 저장되지 않습니다.', [['그만두기', 1, 'no'], ['계속 풀기', 0, 'p']])) return; } go('quizset'); }), strip(`문제 ${V.i + 1}/${V.list.length}`, `정답 ${hit}`, d.quiz.limit && !done ? d.quiz.limit + '초' : ''),
+      h('main', null, h('div', { class:'card' }, lines(d, z.c, [d.quiz.q]), z.ex.map((e, i) => h('button', { type:'button', class:'ch' + (done ? i === z.ok ? ' good' : i === V.picked ? ' bad' : '' : ''), disabled:done, style:{ fontSize:Math.round(20 * OPT.scale) + 'px', color:'inherit' }, onclick:() => pickAns(i) }, h('b', null, i + 1), h('span', null, e))))),
+      h('footer', null, done ? [h('div', { role:'status', style:{ fontWeight:700, textAlign:'center', color:V.picked === z.ok ? 'var(--good)' : 'var(--bad)' } }, V.picked === z.ok ? '맞았습니다' : V.picked === -2 ? '시간이 지났습니다' : V.picked === -1 ? '정답을 확인하세요' : '틀렸습니다'), btn(V.i + 1 < V.list.length ? '다음 문제' : '결과 보기', nextQuiz, 'p')] : btn('모르겠어요', () => pickAns(-1)))];
+  },
+  result() {
+    const d = D, w = V.wrong, T = V.total;
+    return [topBar('퀴즈 결과', () => go('deck')), h('main', null, h('div', { class:'score' }, `${pct(T - w.length, T)}점`), h('p', { style:{ textAlign:'center' } }, `${T}문제 가운데 ${T - w.length}문제를 맞혔습니다.`),
+      w.length ? [h('h2', null, '틀린 카드'), h('div', { class:'list' }, w.map(z => h('div', { class:'it' }, h('span', { class:'g' }, z.c.w[d.quiz.q], h('small', { style:{ fontSize:'17px' } }, z.ex[z.ok])), h('button', { type:'button', class:'spk', 'aria-label':'소리 듣기', onclick() { say(z.c.w[d.quiz.q], d); } }, spkIcon()))))] : null),
+      h('footer', null, h('div', { class:'r' }, w.length ? btn('틀린 것만 다시', () => runQuiz(shuffle(w.map(z => z.c))), 'p') : null, btn('새 퀴즈', startQuiz, w.length ? '' : 'p')))];
+  },
+  cards() {
+    const d = D, box = h('div'); let shown = 0, hits = [];
+    const more = () => { const L = h('div', { class:'list' }, hits.slice(shown, shown + 200).map(i => { const c = d.cards[i]; const w = c.w.filter(Boolean); return h('button', { type:'button', class:'it', onclick:() => go('edit', { card:c, back:'cards', find:V.find }) }, h('span', { class:'g' }, w[0] || '(빈 카드)', h('small', null, w.slice(1).join(' / ').slice(0, 160))), h('span', { class:'tag' + (c.m ? ' m' : ''), style:{ alignSelf:'center' } }, c.m ? '외움' : i + 1)); })); box.append(L); shown += 200; if (shown < hits.length) { const b = btn(`더 보기 (${hits.length - shown}장 남음)`, () => { b.remove(); more(); }); b.style.width = '100%'; b.style.marginBottom = '16px'; box.append(b); } };
+    const run = () => { const q = V.find.trim().toLowerCase(), z = s => s.replace(/\u0301/g, '').toLowerCase(), k = z(q); hits = d.cards.map((_, i) => i).filter(i => !k || z(d.cards[i].w.join('\n')).includes(k)); shown = 0; box.replaceChildren(h('p', { class:'note' }, q ? `${hits.length}장을 찾았습니다.` : `전체 ${hits.length}장`)); if (hits.length) more(); };
+    V.find ||= ''; run();
+    return [topBar('카드 목록', () => go('deck'), h('button', { type:'button', onclick:() => go('edit', { card:null, back:'cards' }) }, '추가')), h('main', null, h('input', { type:'search', placeholder:'단어나 뜻 검색', 'aria-label':'카드 검색', value:V.find, style:{ marginBottom:'10px' }, oninput(e) { V.find = e.target.value; run(); } }), box)];
+  },
+  edit() {
+    const d = D, c = V.card, back = () => go(V.back, { find:V.find }), nShow = Math.max(2, ...usedItems(d).map(k => k + 1));
+    const T = d.items.map((it, k) => h('textarea', { rows:k ? 2 : 1, 'aria-label':it.n }, c ? c.w[k] : '')), m = h('input', { type:'checkbox', checked:!!(c && c.m) });
+    const rows = T.map((t, k) => h('label', { class:'f', hidden:k >= nShow }, h('span', null, d.items[k].n), t));
+    const save = async again => { const w = T.map(t => t.value.trim()); if (!w.some(Boolean)) return toast('내용을 입력해 주세요.');
+      if (c) { c.w = w; c.m = +m.checked; } else d.cards.push(newCard(w, +m.checked)); d.kana = undefined; if (!c && d.quiz.to === d.cards.length - 1) d.quiz.to++; fixDeck(d); await saveDeck(d); toast(c ? '저장했습니다.' : `카드를 추가했습니다. (${d.cards.length}장)`); again ? go('edit', { card:null, back:V.back }) : back(); };
+    return [topBar(c ? '카드 수정' : '카드 추가', back), h('main', null, rows, nShow < NI ? btn('항목 더 보기', e => { rows.forEach(r => r.hidden = false); e.target.remove(); }) : null, h('label', { class:'ckl' }, m, '외운 카드로 표시')),
+      h('footer', null, h('div', { class:'r' }, c ? btn('삭제', async () => { const i = d.cards.indexOf(c); d.cards.splice(i, 1); const bm = d.bm; if (d.bm === i) d.bm = -1; else if (d.bm > i) d.bm--; fixDeck(d); await saveDeck(d); go('cards', { find:V.find }); toast('카드를 삭제했습니다.', '되돌리기', () => { d.cards.splice(i, 0, c); d.bm = bm; fixDeck(d); saveDeck(d); if (D === d && V.at === 'cards') draw(); }); }, 'no') : btn('저장하고 하나 더', () => save(true)), btn('저장', () => save(false), 'p')))];
+  },
+  items() {
+    const d = D, used = usedItems(d), upd = () => saveDeck(d), ks = used.length ? used : [0, 1];
+    const plain = used.length > 1 && used.every(k => d.items[k].q);
+    return [topBar('카드 화면 구성', () => go('deck')), h('main', null, plain ? h('p', { class:'note' }, '지금은 모든 항목이 문제에 나오도록 되어 있어, 암기할 때 첫 항목만 문제로 보여 줍니다. 아래에서 문제에 보일 항목을 고르면 그대로 따릅니다.') : null,
+      ks.map(k => { const it = d.items[k]; return h('div', { class:'card', style:{ minHeight:'0', marginBottom:'14px', gap:'0' } }, h('label', { class:'f' }, h('span', null, '항목 이름'), h('input', { type:'text', maxlength:31, value:it.n, onchange(e) { it.n = e.target.value.trim() || '항목 ' + (k + 1); upd(); } })),
+        h('div', { class:'two' }, [['q', '문제에 표시'], ['a', '답에 표시']].map(([f, t]) => h('label', { class:'ckl' }, h('input', { type:'checkbox', checked:!!it[f], onchange(e) { it[f] = +e.target.checked; upd(); } }), t))),
+        h('div', { class:'two' }, h('label', { class:'f' }, h('span', null, '글자 크기'), h('select', { onchange(e) { it.s = +e.target.value; upd(); } }, [...new Set([10, 12, 14, 16, 20, 24, 30, 38, it.s])].sort((a, b) => a - b).map(v => h('option', { value:v, selected:v === it.s }, v)))), h('label', { class:'f' }, h('span', null, '정렬'), h('select', { onchange(e) { it.al = +e.target.value; upd(); } }, ['왼쪽', '가운데', '오른쪽'].map((t, i) => h('option', { value:i, selected:i === (it.al & 3) }, t)))))); }))];
+  }
+};
+
+/* ───────── 학습: 자동 진행, 이동 ───────── */
+let lock = null;
+async function askAuto() {
+  const sec = h('input', { type:'number', min:1, max:600, value:OPT.auto, inputmode:'numeric' }), ck = (k, t) => { const i = h('input', { type:'checkbox', checked:OPT[k] }); i.k = k; return h('label', { class:'ckl' }, i, t); };
+  const box = h('div', null, h('label', { class:'f' }, h('span', null, '시간 간격(초)'), sec), ck('first', '맨 처음 카드부터 시작'), ck('repeat', '전체 카드 반복'), ck('say', '카드를 소리 내어 읽기'));
+  if (!await dlg('자동 진행', box, [['시작', 1, 'p'], ['취소', 0]])) return;
+  OPT.auto = clamp(parseInt(sec.value) || 5, 1, 600); box.querySelectorAll('input[type=checkbox]').forEach(i => OPT[i.k] = i.checked); saveOpt();
+  if (OPT.first) D.cur = 0; V.auto = true; draw();
+  const read = () => { if (OPT.say) { const c = D.cards[D.cur]; speechSynthesis.cancel(); showIn(D, 'all').filter(k => c.w[k]).slice(0, 2).forEach(k => say(c.w[k], D, true)); } };
+  read(); navigator.wakeLock?.request('screen').then(l => V.auto ? lock = l : l.release()).catch(() => {});
+  stopClock(); clock = setInterval(() => { if (OPT.say && speechSynthesis.speaking) return; if (D.cur + 1 >= D.cards.length && !OPT.repeat) return stopAuto(); D.cur = (D.cur + 1) % D.cards.length; saveProg(D); draw(); read(); }, OPT.auto * 1000);
+}
+function stopAuto() { stopClock(); V.auto = false; if ('speechSynthesis' in window) speechSynthesis.cancel(); lock?.release().catch(() => {}); lock = null; draw(); }
+async function askMove() {
+  const n = D.cards.length, i = h('input', { type:'number', min:1, max:n, value:D.cur + 1, inputmode:'numeric', 'aria-label':'카드 번호' });
+  const r = await dlg('카드 이동', h('label', { class:'f' }, h('span', null, `카드 번호 (1~${n})`), i), [['이동', 'n', 'p'], ['첫 카드', 0], ['마지막 카드', n - 1], ...(D.bm >= 0 ? [[`북마크한 카드 (${D.bm + 1}번)`, D.bm]] : []), ['취소', null]]);
+  if (r === null) return; D.cur = r === 'n' ? clamp((parseInt(i.value) || 1) - 1, 0, n - 1) : r; saveProg(D); draw();
+}
+
+/* ───────── 암기: 안 외운 카드만 돌려 가며 묻는다 ───────── */
+function startMemo() { go('memo', { queue:[], last:null }); nextMemo(); }
+function nextMemo() {
+  while (V.queue.length && V.queue[0].m) V.queue.shift();
+  if (!V.queue.length) { const L = D.cards.filter(c => !c.m); V.queue = OPT.seq ? L : shuffle(L); if (V.queue.length > 1 && V.queue[0] === V.last) V.queue.push(V.queue.shift()); }
+  V.card = V.queue.shift() || null; V.ans = false; draw(); stopClock();
+  if (V.card && OPT.limit) countdown(OPT.limit, showAns);
+}
+function countdown(s, end) { stopClock(); clock = setInterval(() => { s--; const e = document.getElementById('clock'); if (e) e.textContent = s + '초'; if (s <= 0) { stopClock(); end(); } }, 1000); }
+function showAns() { stopClock(); V.ans = true; draw(); }
+function memoAns(ok) { V.last = V.card; if (ok) V.card.m = 1; saveProg(D); nextMemo(); }
+
+/* ───────── 퀴즈 ───────── */
+function startQuiz() {
+  const d = D, Q = d.quiz; if (Q.q === Q.a && !Q.inner) return toast('문제와 보기를 서로 다른 항목으로 골라 주세요.');
+  let L = Q.range === 'sel' ? d.cards.slice(Math.min(Q.from, Q.to) - 1, Math.max(Q.from, Q.to)) : d.cards.filter(c => Q.range === 'all' || !!c.m === (Q.range === 'mem'));
+  L = L.filter(c => c.w[Q.q].trim() && c.w[Q.a].trim());
+  if (!L.length) return toast(Q.range === 'mem' ? '외운 카드가 아직 없습니다.' : Q.range === 'not' ? '안 외운 카드가 없습니다.' : '출제할 수 있는 카드가 없습니다.');
+  runQuiz(shuffle(L).slice(0, Q.n));
+}
+function makeQuiz(c, pool) {
+  const Q = D.quiz, right = c.w[Q.a].trim(); let ex;
+  if (Q.inner) ex = shuffle([...new Set(c.w.filter((s, k) => k !== Q.q && k !== Q.a && s.trim()).map(s => s.trim()))].filter(s => s !== right)).slice(0, Q.ex - 1);
+  else { ex = []; const same = c.w[Q.q].trim(); for (let i = 0; i < 400 && ex.length < Q.ex - 1; i++) { const x = pool[Math.random() * pool.length | 0], s = x.w[Q.a].trim(); if (x !== c && s !== right && x.w[Q.q].trim() !== same && !ex.includes(s)) ex.push(s); } }
+  ex = shuffle([right, ...ex]); return { c, ex, ok:ex.indexOf(right) };
+}
+function runQuiz(cards) {
+  const Q = D.quiz, pool = D.cards.filter(c => c.w[Q.a].trim()), list = cards.map(c => makeQuiz(c, pool)).filter(z => z.ex.length > 1);
+  if (!list.length) return toast(Q.inner ? '보기로 쓸 항목이 카드에 부족합니다. “카드 안의 항목을 보기로 사용”을 꺼 보세요.' : '서로 다른 보기를 만들 카드가 부족합니다.');
+  go('quiz', { list, i:0, hits:0, wrong:[], picked:null }); if (Q.limit) countdown(Q.limit, () => pickAns(-2));
+}
+function pickAns(i) {
+  if (V.picked != null) return; stopClock(); const z = V.list[V.i]; V.picked = i; const ok = i === z.ok;
+  if (ok) V.hits++; else V.wrong.push(z); if (D.quiz.sync) { z.c.m = +ok; saveProg(D); } V.keep = true; draw();
+}
+function nextQuiz() {
+  if (V.i + 1 >= V.list.length) return go('result', { wrong:V.wrong, total:V.list.length });
+  V.i++; V.picked = null; draw(); if (D.quiz.limit) countdown(D.quiz.limit, () => pickAns(-2));
+}
+
+/* ───────── 키보드, 밀어 넘기기, 끌어 놓기 ───────── */
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+  const f = V.key && V.key[e.key]; if (f && ['study', 'memo', 'quiz'].includes(V.at)) { e.preventDefault(); f(); }
+});
+let sx = null;
+$app.addEventListener('touchstart', e => { sx = e.touches.length === 1 && e.target.closest('main') ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive:true });
+$app.addEventListener('touchend', e => { if (!sx || V.at !== 'study' || !V.swipe || String(getSelection())) return; const t = e.changedTouches[0], x = t.clientX - sx[0], y = t.clientY - sx[1]; sx = null; if (Math.abs(x) > 60 && Math.abs(x) > Math.abs(y) * 1.8) V.swipe(x < 0 ? 1 : -1); }, { passive:true });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length && !document.querySelector('dialog[open]')) { if (V.at !== 'home') go('home'); take([...e.dataTransfer.files]); } });
+
+(async () => {
+  idb = await openDb();
+  try { await loadAll(); } catch (e) { console.error(e); toast('저장된 단어장을 읽지 못했습니다.'); }
+  draw(); if (!idb) toast('이 창에서는 단어장이 저장되지 않습니다. 개인정보 보호 창이 아닌지 확인해 주세요.');
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
