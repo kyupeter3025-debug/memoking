@@ -65,11 +65,17 @@ textarea{min-height:74px;line-height:1.4;resize:vertical}
 h2{font-size:19px;margin:4px 2px 8px}
 p{margin:0 0 12px}.note{color:var(--mute);font-size:16px}
 .score{font-size:46px;font-weight:700;text-align:center;line-height:1.2}
-canvas{display:block;width:100%;height:170px;background:#fffef4;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair}
+.split{flex:1;min-height:0;display:flex;flex-direction:column}.split>*{flex:1 1 0;min-width:0;min-height:0}.split main{padding-bottom:7px}
+.pad{position:relative;padding:7px 14px 14px}
+canvas{display:block;width:100%;height:100%;background:#fffef4;border:1px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair}
+.wipe{position:absolute;right:22px;top:15px;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:#fff;font-size:16px;font-weight:600}
+.lab{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:5px;font-weight:600}
+.acc{margin-left:auto;min-height:44px;padding:0 16px;border-radius:9px;background:var(--blue);color:#fff;font-size:17px;font-weight:700}
 dialog{border:0;border-radius:14px;padding:20px;width:min(420px,calc(100vw - 32px));max-height:84vh;overflow:auto;font-size:18px;line-height:1.5}
 dialog::backdrop{background:rgba(10,18,45,.5)}dialog h2{margin:0 0 8px}dialog p{white-space:pre-line;overflow-wrap:anywhere}dialog .b{width:100%;margin-top:9px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));width:max-content;max-width:min(560px,calc(100vw - 28px));background:#16203a;color:#fff;border-radius:10px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-size:17px;z-index:9}
 #toast button{color:#a9c4ff;font-weight:700;min-height:36px}
+@media (max-height:560px) and (min-width:560px){.split{flex-direction:row}.split main{padding:14px 7px 14px 14px}.pad{padding:14px 14px 14px 7px}}
 @media (max-height:560px){footer{gap:6px;padding-top:6px}.b{min-height:44px}}
 </style>
 </head>
@@ -77,7 +83,7 @@ dialog::backdrop{background:rgba(10,18,45,.5)}dialog h2{margin:0 0 8px}dialog p{
 <div id="app"></div><div id="toast" role="status" hidden></div>
 <script>
 'use strict';
-const VERSION = '1.1', NI = 6;
+const VERSION = '1.2', NI = 6;
 const $app = document.getElementById('app'), $toast = document.getElementById('toast');
 /* 아이폰 홈 화면 앱은 화면 높이를 짧게 알려 아래에 빈 띠가 생기므로 실제 높이로 맞춘다 */
 function fullHeight() {
@@ -332,17 +338,36 @@ function sample() {
 }
 
 /* ───────── 연습장 ───────── */
-function pad() {
-  const c = h('canvas', { 'aria-label':'손으로 써 보는 연습장' }); let p = null;
-  requestAnimationFrame(() => { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; c.width = r.width * k; c.height = r.height * k; const g = c.getContext('2d'); g.scale(k, k); g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#1f3a7a'; });
+let ink = { c:null, s:[] };                                            // 지금 카드에 쓴 획. 답을 봐도 남아 있다
+function pad(card) {
+  if (ink.c !== card) ink = { c:card, s:[] };
+  const c = h('canvas', { 'aria-label':'손으로 써 보는 연습장' }), g = c.getContext('2d'), mine = ink; let p = null;
+  const line = q => { g.beginPath(); g.moveTo(...q[0]); if (q.length < 2) g.lineTo(q[0][0] + .1, q[0][1]); for (const x of q.slice(1)) g.lineTo(...x); g.stroke(); };
+  const paint = () => { const k = devicePixelRatio || 1; c.width = c.clientWidth * k; c.height = c.clientHeight * k; g.scale(k, k); g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#1f3a7a'; mine.s.forEach(line); };
+  new ResizeObserver(paint).observe(c);
   const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); p = at(e); const g = c.getContext('2d'); g.beginPath(); g.moveTo(...p); g.lineTo(p[0] + .1, p[1]); g.stroke(); });
-  c.addEventListener('pointermove', e => { if (!p) return; const n = at(e), g = c.getContext('2d'); g.beginPath(); g.moveTo(...p); g.lineTo(...n); g.stroke(); p = n; });
-  for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => p = null);
-  c.wipe = () => c.getContext('2d').clearRect(0, 0, c.width, c.height);
+  c.addEventListener('pointerdown', e => { if (p || e.button) return; try { c.setPointerCapture(e.pointerId); } catch (x) {} p = [at(e)]; p.id = e.pointerId; mine.s.push(p); line(p); });
+  c.addEventListener('pointermove', e => { if (!p || e.pointerId !== p.id) return; p.push(at(e)); line(p.slice(-2)); });
+  for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, e => { if (p && e.pointerId === p.id) p = null; });
+  c.wipe = () => { mine.s.length = 0; p = null; paint(); };
   return c;
 }
-const padRow = () => { if (!OPT.pad) return null; const c = pad(); return [c, btn('연습장 지우기', () => c.wipe())]; };
+/* 카드와 연습장을 같은 크기로 나눈다 */
+function withPad(main, card) {
+  if (!OPT.pad) return main;
+  const c = pad(card);
+  return h('div', { class:'split' }, main, h('div', { class:'pad' }, c, h('button', { type:'button', class:'wipe', onclick:() => c.wipe() }, '지우기')));
+}
+
+/* ───────── 강세 ───────── */
+function stress(t) {
+  const p = t.selectionStart; let a = t.value.slice(0, p), b = t.value.slice(p);
+  if (a.endsWith('\u0301')) a = a.slice(0, -1);
+  else if (b.startsWith('\u0301')) b = b.slice(1);
+  else if (/[аеиоуыэюяё]$/i.test(a)) a += '\u0301';
+  else { t.focus(); return toast('강세를 넣을 모음 바로 뒤에 커서를 두고 눌러 주세요.'); }
+  t.value = a + b; t.focus(); t.setSelectionRange(a.length, a.length);
+}
 
 /* ───────── 각 화면 ───────── */
 const SCREEN = {
@@ -377,12 +402,12 @@ const SCREEN = {
   },
   study() {
     const d = D, n = d.cards.length, c = d.cards[d.cur];
-    const mv = i => { d.cur = (i + n) % n; saveProg(d); draw(); };
+    const mv = i => { ink.c = null; d.cur = (i + n) % n; saveProg(d); draw(); };
     V.key = { ArrowRight:() => mv(d.cur + 1), ' ':() => mv(d.cur + 1), ArrowLeft:() => mv(d.cur - 1) }; V.swipe = s => mv(d.cur + s);
     const auto = V.auto;
     return [topBar('학습', () => go('deck'), h('button', { type:'button', onclick() { stopClock(); V.auto = false; go('edit', { card:c, back:'study' }); } }, '수정')), strip(d.name, `${d.cur + 1}/${n}`, pct(memCount(d), n) + '%'),
-      h('main', null, h('div', { class:'card' }, h('div', { class:'tag' + (c.m ? ' m' : '') }, (c.m ? '외운 카드' : '안 외운 카드') + (d.bm === d.cur ? ', 북마크' : '')), lines(d, c, showIn(d, 'all')))),
-      h('footer', null, padRow(), h('div', { class:'r' }, btn('이전', () => mv(d.cur - 1)), btn('다음', () => mv(d.cur + 1), 'p')),
+      withPad(h('main', null, h('div', { class:'card' }, h('div', { class:'tag' + (c.m ? ' m' : '') }, (c.m ? '외운 카드' : '안 외운 카드') + (d.bm === d.cur ? ', 북마크' : '')), lines(d, c, showIn(d, 'all')))), c),
+      h('footer', null, h('div', { class:'r' }, btn('이전', () => mv(d.cur - 1)), btn('다음', () => mv(d.cur + 1), 'p')),
         h('div', { class:'r' }, btn(auto ? '자동 멈춤' : '자동 진행', auto ? stopAuto : askAuto, auto ? 'on' : ''), btn('이동', askMove), btn(d.bm === d.cur ? '북마크 해제' : '북마크', () => { d.bm = d.bm === d.cur ? -1 : d.cur; saveProg(d); draw(); }, d.bm === d.cur ? 'on' : '')))];
   },
   memo() {
@@ -390,8 +415,8 @@ const SCREEN = {
     if (!c) return [topBar('암기', () => go('deck')), strip(d.name, `${m}/${n}`, '100%'), h('main', null, h('div', { class:'card', style:{ justifyContent:'center', textAlign:'center' } }, h('h2', null, '모두 외웠습니다!'), h('p', null, `카드 ${n}장을 모두 외운 것으로 표시했습니다.`))), h('footer', null, h('div', { class:'r' }, btn('처음부터 다시', () => { d.cards.forEach(x => x.m = 0); saveProg(d); startMemo(); }), btn('퀴즈로 확인', () => go('quizset'), 'p')))];
     const ans = V.ans; V.key = ans ? { ArrowRight:() => memoAns(1), Enter:() => memoAns(1), ArrowLeft:() => memoAns(0), '1':() => memoAns(1), '2':() => memoAns(0) } : { ' ':showAns, Enter:showAns, ArrowRight:showAns };
     return [topBar('암기', () => go('deck'), h('button', { type:'button', onclick:() => go('edit', { card:c, back:'deck' }) }, '수정')), strip(d.name, `외움 ${m}/${n}`, !ans && OPT.limit ? OPT.limit + '초' : pct(m, n) + '%'),
-      h('main', null, h('div', { class:'card' }, h('div', { class:'tag' }, ans ? '답' : '문제'), lines(d, c, ans ? [...new Set([...showIn(d, 'q'), ...showIn(d, 'a')])].sort() : showIn(d, 'q')))),
-      h('footer', null, padRow(), ans ? h('div', { class:'r' }, btn('몰라요', () => memoAns(0), 'no'), btn('알아요', () => memoAns(1), 'ok')) : btn('답 보기', showAns, 'p'))];
+      withPad(h('main', null, h('div', { class:'card' }, h('div', { class:'tag' }, ans ? '답' : '문제'), lines(d, c, ans ? [...new Set([...showIn(d, 'q'), ...showIn(d, 'a')])].sort() : showIn(d, 'q')))), c),
+      h('footer', null, ans ? h('div', { class:'r' }, btn('몰라요', () => memoAns(0), 'no'), btn('알아요', () => memoAns(1), 'ok')) : btn('답 보기', showAns, 'p'))];
   },
   quizset() {
     const d = D, Q = d.quiz, used = usedItems(d), n = d.cards.length;
@@ -429,7 +454,11 @@ const SCREEN = {
   edit() {
     const d = D, c = V.card, back = () => go(V.back, { find:V.find }), nShow = Math.max(2, ...usedItems(d).map(k => k + 1));
     const T = d.items.map((it, k) => h('textarea', { rows:k ? 2 : 1, 'aria-label':it.n }, c ? c.w[k] : '')), m = h('input', { type:'checkbox', checked:!!(c && c.m) });
-    const rows = T.map((t, k) => h('label', { class:'f', hidden:k >= nShow }, h('span', null, d.items[k].n), t));
+    const rows = T.map((t, k) => {
+      const b = h('button', { type:'button', class:'acc', onpointerdown:e => e.preventDefault(), onclick:() => stress(t) }, '강세 а́'), see = () => b.hidden = k > 0 && !/[а-яё]/i.test(t.value);   // 항목 1은 늘, 나머지는 러시아어를 쓸 때만
+      t.addEventListener('input', see); see();
+      return h('div', { class:'f', hidden:k >= nShow }, h('div', { class:'lab' }, h('span', null, d.items[k].n), b), t);
+    });
     const save = async again => { const w = T.map(t => t.value.trim()); if (!w.some(Boolean)) return toast('내용을 입력해 주세요.');
       if (c) { c.w = w; c.m = +m.checked; } else d.cards.push(newCard(w, +m.checked)); d.kana = undefined; if (!c && d.quiz.to === d.cards.length - 1) d.quiz.to++; fixDeck(d); await saveDeck(d); toast(c ? '저장했습니다.' : `카드를 추가했습니다. (${d.cards.length}장)`); again ? go('edit', { card:null, back:V.back }) : back(); };
     return [topBar(c ? '카드 수정' : '카드 추가', back), h('main', null, rows, nShow < NI ? btn('항목 더 보기', e => { rows.forEach(r => r.hidden = false); e.target.remove(); }) : null, h('label', { class:'ckl' }, m, '외운 카드로 표시')),
@@ -469,7 +498,7 @@ function startMemo() { go('memo', { queue:[], last:null }); nextMemo(); }
 function nextMemo() {
   while (V.queue.length && V.queue[0].m) V.queue.shift();
   if (!V.queue.length) { const L = D.cards.filter(c => !c.m); V.queue = OPT.seq ? L : shuffle(L); if (V.queue.length > 1 && V.queue[0] === V.last) V.queue.push(V.queue.shift()); }
-  V.card = V.queue.shift() || null; V.ans = false; draw(); stopClock();
+  V.card = V.queue.shift() || null; V.ans = false; ink.c = null; draw(); stopClock();
   if (V.card && OPT.limit) countdown(OPT.limit, showAns);
 }
 function countdown(s, end) { stopClock(); clock = setInterval(() => { s--; const e = document.getElementById('clock'); if (e) e.textContent = s + '초'; if (s <= 0) { stopClock(); end(); } }, 1000); }
